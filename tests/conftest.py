@@ -17,6 +17,7 @@ from tests.llm_api_discovery import build_llm_api_context as build_live_llm_api_
 from tests.mock_insights_api.catalog import build_llm_api_context as build_mock_llm_api_context
 from tests.mock_insights_api.registry import MockInsightsAPI
 from tests.mock_insights_api.types import MockRequest
+from tests.utils import LLMAPIMode
 
 
 @pytest.fixture
@@ -296,6 +297,6 @@ def _build_live_llm_api_context() -> dict[str, str]:
 def llm_api_context(request) -> dict[str, str]:
     """Return catalog or live placeholder values according to the selected API mode."""
     api_mode = request.getfixturevalue("insights_llm_api_mode")
-    if api_mode == "mock":
+    if api_mode == LLMAPIMode.MOCK:
         return dict(build_mock_llm_api_context())
     return dict(_build_live_llm_api_context())

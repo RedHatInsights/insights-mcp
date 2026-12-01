@@ -9,14 +9,22 @@ from insights_mcp.config import (
     INSIGHTS_CLIENT_ID,
     INSIGHTS_CLIENT_SECRET,
 )
-from tests.utils import get_llm_api_mode, should_skip_insights_llm_tests
+from tests.utils import LLMAPIMode, get_llm_api_mode, should_skip_insights_llm_tests
+
+
+def pytest_configure() -> None:
+    """Report invalid API mode settings as configuration errors."""
+    try:
+        get_llm_api_mode()
+    except ValueError as exc:
+        raise pytest.UsageError(str(exc)) from exc
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Skip live-API LLM tests when Insights credentials are unavailable."""
     api_mode = get_llm_api_mode()
-    if api_mode != "live" or not should_skip_insights_llm_tests():
+    if api_mode != LLMAPIMode.LIVE or not should_skip_insights_llm_tests():
         return
 
     skip = pytest.mark.skip(
@@ -43,7 +51,7 @@ def pytest_report_header() -> str:
 @pytest.fixture(scope="session")
 def mcp_http_headers(request: pytest.FixtureRequest) -> dict[str, str] | None:
     """Provide project authentication headers for HTTP MCP tests."""
-    if request.getfixturevalue("insights_llm_api_mode") == "mock":
+    if request.getfixturevalue("insights_llm_api_mode") == LLMAPIMode.MOCK:
         return {"Authorization": "Bearer mock-token"}
 
     if INSIGHTS_CLIENT_ID and INSIGHTS_CLIENT_SECRET:
