@@ -49,6 +49,19 @@ OCP_ADVISOR_TOOLS: list[tuple[str, str, Dict[str, Dict[str, Any]]]] = [
             "include_disabled": {"default": False, "type": "boolean"},
         },
     ),
+    (
+        "ocp-advisor__get_dvo_namespaces",
+        "List DVO workload namespaces with recommendation counts and severities.",
+        {},
+    ),
+    (
+        "ocp-advisor__get_dvo_recommendations",
+        "Get DVO workload recommendations for a cluster namespace, with rendered details.",
+        {
+            "cluster_id": {"type": "string"},
+            "namespace_id": {"type": "string"},
+        },
+    ),
 ]
 
 OCP_ADVISOR_TOOL_NAMES = [tool[0] for tool in OCP_ADVISOR_TOOLS]
