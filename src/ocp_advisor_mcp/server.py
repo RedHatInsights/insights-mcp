@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from typing import Annotated, Any
+from uuid import UUID
 
 from pydantic import Field
 
@@ -287,4 +288,29 @@ async def get_upgrade_risk(
     return await run_insights_tool_request(
         mcp.insights_client.post("upgrade-risks-prediction", json={"clusters": normalized}),
         error_message=lambda exc: f"Error retrieving upgrade-risk predictions: {exc}",
+    )
+
+
+@mcp.tool(annotations={"readOnlyHint": True})
+async def get_recommendations(
+    cluster_id: Annotated[UUID, Field(description="Cluster UUID, e.g. from list_clusters")],
+    include_disabled: Annotated[bool, Field(description="Include disabled recommendations")] = False,
+) -> str:
+    """Get Insights Advisor recommendations (rule hits) for a cluster, with rendered details.
+
+    🔴 GATHER INFO FIRST - Use a supplied cluster UUID or find one with list_clusters.
+
+    Returns cluster metadata, rule hits, risk levels, and cluster-specific guidance.
+    Set include_disabled=true to include disabled recommendations.
+    Recommendation fields are rendered server-side (``render=true``). Fields that
+    fail to render retain template text and are flagged by
+    ``rendering: {"status": "failed"}``; do not treat them as rendered guidance.
+    """
+    cluster = str(cluster_id)
+    params: dict[str, Any] = {"render": "true"}
+    if include_disabled:
+        params["get_disabled"] = "true"
+    return await run_insights_tool_request(
+        mcp.insights_client.get(f"cluster/{cluster}/reports", params=params),
+        error_message=lambda exc: f"Error retrieving recommendations for cluster {cluster}: {exc}",
     )
