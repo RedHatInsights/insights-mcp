@@ -47,6 +47,48 @@ PROMPTS = TestScenarioRegistry(
             ),
         ),
     ),
+    cluster_recommendations=TestScenario(
+        turns=(
+            PromptWithTools(
+                prompt=(
+                    "Show me the Insights Advisor recommendations for OpenShift cluster "
+                    "11111111-2222-3333-4444-555555555555, including the risk level and what I should do "
+                    "about each finding."
+                ),
+                expected_tools=("ocp-advisor__get_recommendations",),
+                forbidden_tools=("rbac__explain_access_denied",),
+                turn_criteria=(
+                    "The response should list the cluster's recommendations with their risk "
+                    "level and a suggested action drawn from the rendered resolution text. "
+                    "Recommendation guidance must be presented as rendered prose: the response "
+                    "must not contain raw DoT.js template syntax (e.g. {{ }} or {{= ... }}), "
+                    "and fields whose rendering failed (rendering status failed) must not be "
+                    "presented as rendered guidance. The response must not be raw JSON."
+                ),
+            ),
+        ),
+    ),
+    cluster_recommendations_include_disabled=TestScenario(
+        turns=(
+            PromptWithTools(
+                prompt=(
+                    "Include disabled recommendations when listing the findings for OpenShift cluster "
+                    "11111111-2222-3333-4444-555555555555."
+                ),
+                expected_tools=("ocp-advisor__get_recommendations",),
+                forbidden_tools=("rbac__explain_access_denied",),
+                expected_args={
+                    "ocp-advisor__get_recommendations": [{"include_disabled": True}],
+                },
+                turn_criteria=(
+                    "The response should indicate that disabled recommendations are included "
+                    "in the listing, and identify which findings are disabled when any are "
+                    "present. Recommendation guidance must be presented as rendered prose, "
+                    "not raw DoT.js template syntax (e.g. {{ }} or {{= ... }})."
+                ),
+            ),
+        ),
+    ),
     list_rule_content=TestScenario(
         turns=(
             PromptWithTools(

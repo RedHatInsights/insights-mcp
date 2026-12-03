@@ -468,6 +468,19 @@
         "kessel_note": "The /upgrade-risks-prediction endpoint returns upgrade-risk predictors for one or more clusters. Each prediction includes prediction_status; non-ok statuses mean unavailable data, not an explicit no-risk result."
       }
     ],
+    "ocp-advisor__get_recommendations": [
+      {
+        "method": "GET",
+        "api_path": "api/insights-results-aggregator/v2",
+        "path_template": "/cluster/{cluster_id}/reports",
+        "application": "ocp-advisor",
+        "required_v1_permissions": [
+          [
+            "ocp-advisor:recommendation-results:read"
+          ]
+        ]
+      }
+    ],
     "planning__get_upcoming_changes": [
       {
         "method": "GET",
