@@ -7,12 +7,12 @@ Every row uses `--all-tools` (maximum tools per mode).
 
 | Mode | Tools | Input tokens |
 |------|------:|-------------:|
-| all-tools | 56 | 13274 |
+| all-tools | 58 | 13557 |
 | advisor | 12 | 1816 |
 | content-sources | 7 | 1244 |
 | image-builder | 15 | 1677 |
 | inventory | 14 | 3014 |
-| ocp-advisor | 11 | 1989 |
+| ocp-advisor | 13 | 2272 |
 | planning | 11 | 4131 |
 | rbac | 5 | 707 |
 | remediations | 6 | 905 |

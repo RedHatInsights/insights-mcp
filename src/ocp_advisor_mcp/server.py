@@ -314,3 +314,42 @@ async def get_recommendations(
         mcp.insights_client.get(f"cluster/{cluster}/reports", params=params),
         error_message=lambda exc: f"Error retrieving recommendations for cluster {cluster}: {exc}",
     )
+
+
+@mcp.tool(annotations={"readOnlyHint": True})
+async def get_dvo_namespaces() -> str:
+    """List DVO workload namespaces with recommendation counts and severities.
+
+    🟢 CALL IMMEDIATELY - No information gathering required.
+
+    Returns cluster and namespace UUIDs with recommendation counts and severity summaries.
+    Use the UUIDs with get_dvo_recommendations.
+    """
+    return await run_insights_tool_request(
+        mcp.insights_client.get("namespaces/dvo"),
+        error_message=lambda exc: f"Error listing DVO namespaces: {exc}",
+    )
+
+
+@mcp.tool(annotations={"readOnlyHint": True})
+async def get_dvo_recommendations(
+    cluster_id: Annotated[UUID, Field(description="Cluster UUID from get_dvo_namespaces")],
+    namespace_id: Annotated[UUID, Field(description="Namespace UUID from get_dvo_namespaces")],
+) -> str:
+    """Get DVO workload recommendations for a cluster namespace, with rendered details.
+
+    🔴 GATHER INFO FIRST - Use supplied cluster and namespace UUIDs or find them with get_dvo_namespaces.
+
+    Returns workload findings, risk levels, affected objects, and rendered guidance
+    (rendered server-side via ``render=true``). Fields that fail to render retain
+    template text and are flagged by ``rendering: {"status": "failed"}``;
+    do not treat them as rendered guidance.
+    """
+    cluster = str(cluster_id)
+    namespace = str(namespace_id)
+    return await run_insights_tool_request(
+        mcp.insights_client.get(f"namespaces/dvo/{namespace}/cluster/{cluster}", params={"render": "true"}),
+        error_message=lambda exc: (
+            f"Error retrieving DVO recommendations for namespace {namespace} of cluster {cluster}: {exc}"
+        ),
+    )
