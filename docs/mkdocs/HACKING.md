@@ -199,6 +199,42 @@ Here is the rendered version: [Deployment Flow](architecture-deployment.svg)
 
 **Note**: To regenerate the `SVG` diagram images, run `make generate-docs`. The diagrams are also rendered directly by GitHub when viewing this file.
 
+### Lightrail Deployment (MPP / Stage)
+
+The server is deployed to the IT-managed MPP cluster (Stage) through
+[Lightrail 2](https://platform-reliability-engineering.pages.redhat.com/lightrail/lightrail-2/intro/),
+using the Python framework (FastMCP). Onboarding and deployment tracking live in
+[HMS-11687](https://redhat.atlassian.net/browse/HMS-11687). This section documents the
+repository-side contract only; the deployment configuration itself (GitLab CI, runtime
+values, onboarding steps) lives in the GitLab mirror repository — see its README.
+
+**Platform requirements met by this repository:**
+
+- `main.sh` — the platform starts applications with `bash -c "$APP_ENTRYPOINT"` and the
+  default entrypoint is `./main.sh`. It runs `insights-mcp http` with
+  `INSIGHTS_MCP_HOST=0.0.0.0` and `INSIGHTS_MCP_HTTP_PORT=8081` (both overridable).
+- Listening port — the app must listen on **8081**: Apache (`APACHE_BACKEND_PORT`) and the
+  health probes target that port. Lightrail builds its own image from `uv.lock`
+  (`uv sync --no-dev --frozen`), so the `Containerfile` is not used for this deployment.
+- Health probes — `/health/live` and `/health/ready` are registered as FastMCP custom
+  routes and answer unauthenticated `{"status": "ok"}` responses (see
+  `tests/test_health_endpoints.py`). FastMCP enforces authentication on the MCP
+  endpoints only, so the probes keep working when `AUTH_SERVER` is configured.
+- `uv.lock` — committed at the repository root, as required by the platform build.
+
+**Environment variables read by this server for platform deployments:**
+
+| Variable | Purpose |
+| -------- | ------- |
+| `AUTH_SERVER` | Enables the OAuth provider when set; must be paired with `AUTH_ISSUER` (startup fails otherwise) |
+| `AUTH_ISSUER` | JWT issuer claim used for token validation |
+| `MCP_BASE_URL` | Public route of the deployment; falls back to the platform-injected `LIGHTRAIL_ROUTE` when unset |
+| `INSIGHTS_MCP_DISABLE_VERSION_CHECK` | Set to `true` on the platform; the version tool would otherwise call the GitHub API from the pod |
+
+Do **not** set `INSIGHTS_CLIENT_ID`/`INSIGHTS_CLIENT_SECRET` on the platform: HTTP
+deployments authenticate per user with OAuth tokens, and shared environment credentials
+trigger a production warning.
+
 ### Session Cache and Token Management
 
 For multiuser scenarios (SSE/HTTP transports with header-based authentication), the `SessionCache` component provides per-connection OAuth token caching to improve performance and reduce authentication overhead.
