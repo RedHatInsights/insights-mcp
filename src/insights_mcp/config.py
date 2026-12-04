@@ -61,6 +61,43 @@ INSIGHTS_HTTP_TIMEOUT_SECONDS = _env_timeout_seconds(
     15,
 )
 
+
+def _env_port(insights_name: str, lightspeed_name: str, default: int) -> int:
+    """Read a TCP port number, preferring the Insights env var over Lightspeed.
+
+    Args:
+        insights_name: Environment variable checked first.
+        lightspeed_name: Environment variable used when the Insights variable is unset or empty.
+        default: Port used when both variables are unset or empty.
+
+    Returns:
+        The port number.
+
+    Raises:
+        ValueError: When the selected value is not a valid TCP port number. The message
+            includes the invalid value.
+    """
+    raw_value = os.getenv(insights_name) or os.getenv(lightspeed_name) or str(default)
+    try:
+        port = int(raw_value)
+    except ValueError as exc:
+        raise ValueError(
+            f"{insights_name} or {lightspeed_name} must be a valid TCP port number; got '{raw_value}'."
+        ) from exc
+    if not 1 <= port <= 65535:
+        raise ValueError(f"{insights_name} or {lightspeed_name} must be a valid TCP port number; got '{raw_value}'.")
+    return port
+
+
+# HTTP/SSE transport bind settings. These act as argparse defaults in
+# insights_mcp.server; CLI flags always take precedence. Host defaults to the
+# loopback interface so self-hosted deployments are not exposed unintentionally;
+# platform deployments (for example Lightrail) override it via main.sh.
+INSIGHTS_MCP_HOST = os.getenv("INSIGHTS_MCP_HOST") or os.getenv("LIGHTSPEED_MCP_HOST") or "127.0.0.1"
+INSIGHTS_MCP_HTTP_PORT = _env_port("INSIGHTS_MCP_HTTP_PORT", "LIGHTSPEED_MCP_HTTP_PORT", 8000)
+INSIGHTS_MCP_SSE_PORT = _env_port("INSIGHTS_MCP_SSE_PORT", "LIGHTSPEED_MCP_SSE_PORT", 9000)
+
+
 # HTTP transport auth provider (rh_fastmcp_server_commons.auth.build_auth_provider).
 # rh_fastmcp_server_commons reads these directly from os.getenv() at import time
 # (see insights_mcp.server.configure_auth_env_defaults()); exposed here for validation

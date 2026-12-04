@@ -583,13 +583,33 @@ def main():  # pylint: disable=too-many-statements,too-many-locals
 
     # sse subcommand
     sse_parser = subparsers.add_parser("sse", help="Use SSE transport")
-    sse_parser.add_argument("--host", default="127.0.0.1", help="Host for SSE transport (default: 127.0.0.1)")
-    sse_parser.add_argument("--port", type=int, default=9000, help="Port for SSE transport (default: 9000)")
+    sse_parser.add_argument(
+        "--host",
+        default=config.INSIGHTS_MCP_HOST,
+        help=f"Host for SSE transport (default: {config.INSIGHTS_MCP_HOST}, override with INSIGHTS_MCP_HOST)",
+    )
+    sse_parser.add_argument(
+        "--port",
+        type=int,
+        default=config.INSIGHTS_MCP_SSE_PORT,
+        help=f"Port for SSE transport (default: {config.INSIGHTS_MCP_SSE_PORT}, override with INSIGHTS_MCP_SSE_PORT)",
+    )
 
     # http subcommand
     http_parser = subparsers.add_parser("http", help="Use HTTP streaming transport")
-    http_parser.add_argument("--host", default="127.0.0.1", help="Host for HTTP transport (default: 127.0.0.1)")
-    http_parser.add_argument("--port", type=int, default=8000, help="Port for HTTP transport (default: 8000)")
+    http_parser.add_argument(
+        "--host",
+        default=config.INSIGHTS_MCP_HOST,
+        help=f"Host for HTTP transport (default: {config.INSIGHTS_MCP_HOST}, override with INSIGHTS_MCP_HOST)",
+    )
+    http_parser.add_argument(
+        "--port",
+        type=int,
+        default=config.INSIGHTS_MCP_HTTP_PORT,
+        help=(
+            f"Port for HTTP transport (default: {config.INSIGHTS_MCP_HTTP_PORT}, override with INSIGHTS_MCP_HTTP_PORT)"
+        ),
+    )
     # ==== End of Transport Mode Subparsers ====
 
     args = parser.parse_args()
