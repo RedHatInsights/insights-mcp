@@ -1578,6 +1578,7 @@ dependencies = [
     { name = "pyjwt" },
     { name = "requests" },
     { name = "rh-fastmcp-server-commons" },
+    { name = "starlette" },
 ]
 
 [package.optional-dependencies]
@@ -1644,6 +1645,7 @@ requires-dist = [
     { name = "requests" },
     { name = "rh-fastmcp-server-commons", specifier = ">=0.3.1" },
     { name = "ruff", marker = "extra == 'dev'" },
+    { name = "starlette" },
     { name = "types-requests", marker = "extra == 'dev'" },
     { name = "yamllint", marker = "extra == 'dev'" },
 ]
