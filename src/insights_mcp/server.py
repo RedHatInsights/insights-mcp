@@ -16,6 +16,8 @@ from fastmcp import FastMCP
 from fastmcp.server.providers.fastmcp_provider import FastMCPProvider
 from fastmcp.server.transforms.namespace import Namespace
 from mcp.types import Icon, ToolAnnotations
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from insights_mcp import __version__, config
 from insights_mcp.catalog_tools import catalog_tool_description
@@ -109,6 +111,28 @@ def get_icon_data_uri() -> str:
     return f"data:image/png;base64,{icon_b64}"
 
 
+async def _health_live(_request: Request) -> JSONResponse:
+    """Answer the liveness probe for platform health checks.
+
+    The Starlette request is received per the custom route contract but
+    liveness intentionally performs no checks beyond the process being able to
+    answer: it must not depend on external services, so repeated failures
+    restart the container (Lightrail/OpenShift semantics).
+    """
+    return JSONResponse({"status": "ok"})
+
+
+async def _health_ready(_request: Request) -> JSONResponse:
+    """Answer the readiness probe for platform health checks.
+
+    The Starlette request is received per the custom route contract. The route
+    only answers once the HTTP application is initialized, so a 200 response
+    means the server can serve requests; returning anything else would remove
+    the pod from the service endpoints.
+    """
+    return JSONResponse({"status": "ok"})
+
+
 class InsightsMCPServer(FastMCP):  # pylint: disable=too-many-instance-attributes
     """Unified MCP server that mounts multiple Red Hat Insights service servers.
 
@@ -157,6 +181,13 @@ class InsightsMCPServer(FastMCP):  # pylint: disable=too-many-instance-attribute
             website_url="https://console.redhat.com",
             auth=auth_provider,
         )
+        # Platform health probes: Lightrail/OpenShift expect /health/live and
+        # /health/ready on the application port. FastMCP enforces
+        # authentication on the MCP endpoints only, so these custom routes
+        # answer unauthenticated requests by design and remain usable as
+        # container probes when AUTH_SERVER is configured.
+        self.custom_route("/health/live", methods=["GET"])(_health_live)
+        self.custom_route("/health/ready", methods=["GET"])(_health_ready)
         self.base_url = base_url
         self.client_id = client_id
         self.client_secret = client_secret
@@ -583,13 +614,33 @@ def main():  # pylint: disable=too-many-statements,too-many-locals
 
     # sse subcommand
     sse_parser = subparsers.add_parser("sse", help="Use SSE transport")
-    sse_parser.add_argument("--host", default="127.0.0.1", help="Host for SSE transport (default: 127.0.0.1)")
-    sse_parser.add_argument("--port", type=int, default=9000, help="Port for SSE transport (default: 9000)")
+    sse_parser.add_argument(
+        "--host",
+        default=config.INSIGHTS_MCP_HOST,
+        help=f"Host for SSE transport (default: {config.INSIGHTS_MCP_HOST}, override with INSIGHTS_MCP_HOST)",
+    )
+    sse_parser.add_argument(
+        "--port",
+        type=int,
+        default=config.INSIGHTS_MCP_SSE_PORT,
+        help=f"Port for SSE transport (default: {config.INSIGHTS_MCP_SSE_PORT}, override with INSIGHTS_MCP_SSE_PORT)",
+    )
 
     # http subcommand
     http_parser = subparsers.add_parser("http", help="Use HTTP streaming transport")
-    http_parser.add_argument("--host", default="127.0.0.1", help="Host for HTTP transport (default: 127.0.0.1)")
-    http_parser.add_argument("--port", type=int, default=8000, help="Port for HTTP transport (default: 8000)")
+    http_parser.add_argument(
+        "--host",
+        default=config.INSIGHTS_MCP_HOST,
+        help=f"Host for HTTP transport (default: {config.INSIGHTS_MCP_HOST}, override with INSIGHTS_MCP_HOST)",
+    )
+    http_parser.add_argument(
+        "--port",
+        type=int,
+        default=config.INSIGHTS_MCP_HTTP_PORT,
+        help=(
+            f"Port for HTTP transport (default: {config.INSIGHTS_MCP_HTTP_PORT}, override with INSIGHTS_MCP_HTTP_PORT)"
+        ),
+    )
     # ==== End of Transport Mode Subparsers ====
 
     args = parser.parse_args()

@@ -42,6 +42,7 @@ Dev
 direnv
 distro
 DVO
+entrypoint
 env
 EPEL
 FastMCP's
@@ -62,6 +63,7 @@ JWKS
 JWT
 lifecycle
 Lifecycle
+Lightrail
 Lightspeed
 linter
 linters
@@ -75,6 +77,7 @@ md
 middleware
 Middleware
 Mitigations
+MPP
 multiuser
 mypy
 namespace
@@ -86,7 +89,10 @@ OCI
 ocp
 OCP
 OIDC
+Onboarding
+onboarding
 openapi
+overridable
 parametrized
 parametrizes
 permissioned
