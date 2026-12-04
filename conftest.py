@@ -1,7 +1,5 @@
 """Root conftest — overrides mcp_llm_eval defaults for this project."""
 
-import os
-
 import nest_asyncio
 import pytest
 
@@ -11,16 +9,22 @@ from insights_mcp.config import (
     INSIGHTS_CLIENT_ID,
     INSIGHTS_CLIENT_SECRET,
 )
-from tests.utils import should_skip_insights_llm_tests
+from tests.utils import LLMAPIMode, get_llm_api_mode, should_skip_insights_llm_tests
 
-INSIGHTS_LLM_API_MODE_ENV = "INSIGHTS_LLM_API_MODE"
+
+def pytest_configure() -> None:
+    """Report invalid API mode settings as configuration errors."""
+    try:
+        get_llm_api_mode()
+    except ValueError as exc:
+        raise pytest.UsageError(str(exc)) from exc
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Skip live-API LLM tests when Insights credentials are unavailable."""
-    api_mode = os.getenv(INSIGHTS_LLM_API_MODE_ENV, "mock").strip().lower()
-    if api_mode != "live" or not should_skip_insights_llm_tests():
+    api_mode = get_llm_api_mode()
+    if api_mode != LLMAPIMode.LIVE or not should_skip_insights_llm_tests():
         return
 
     skip = pytest.mark.skip(
@@ -40,14 +44,14 @@ pytest_plugins = ("tests.mcp_llm_eval.fixtures", "tests.mcp_llm_eval.api_fixture
 
 def pytest_report_header() -> str:
     """Show which Insights API mode is selected for the test session."""
-    api_mode = os.getenv(INSIGHTS_LLM_API_MODE_ENV, "mock").strip().lower()
+    api_mode = get_llm_api_mode()
     return f"Insights LLM API mode: {api_mode}"
 
 
 @pytest.fixture(scope="session")
 def mcp_http_headers(request: pytest.FixtureRequest) -> dict[str, str] | None:
     """Provide project authentication headers for HTTP MCP tests."""
-    if request.getfixturevalue("insights_llm_api_mode") == "mock":
+    if request.getfixturevalue("insights_llm_api_mode") == LLMAPIMode.MOCK:
         return {"Authorization": "Bearer mock-token"}
 
     if INSIGHTS_CLIENT_ID and INSIGHTS_CLIENT_SECRET:
