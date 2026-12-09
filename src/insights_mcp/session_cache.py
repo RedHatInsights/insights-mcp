@@ -23,7 +23,7 @@ class CachedSession:
         token: OAuth2Token instance
         expires_at: Unix timestamp when this cache entry expires
         session_id: FastMCP session ID for this connection
-        credentials_hash: SHA256 hash of credentials for cache key
+        credentials_hash: SHA-384 hash of credentials for cache key
         created_at: Unix timestamp when this entry was created
     """
 
@@ -68,7 +68,7 @@ class SessionCache:
         Returns:
             Tuple of (session_id, credentials_hash) for use as cache key
         """
-        creds_hash = hashlib.sha256(credentials.encode()).hexdigest()
+        creds_hash = hashlib.sha384(credentials.encode()).hexdigest()
         return (session_id, creds_hash)
 
     def get(self, session_id: str, client_id: str, client_secret: str) -> OAuth2Token | None:
