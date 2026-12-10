@@ -60,7 +60,7 @@ async def _evaluate_metric(
     logger: logging.Logger,
 ) -> None:
     """Measure a DeepEval metric, log its result, and fail below its threshold."""
-    model_name = metric.model.name if metric.model else "guardian model"
+    model_name = metric.model.name if metric.model else "judge model"
     logger.info("🤔 Checking %s with %s…", name, model_name)
     await measure()
     if metric.score is None:
@@ -75,7 +75,7 @@ async def _evaluate_metric(
 
 async def evaluate_tool_correctness(
     test_case: LLMTestCase,
-    guardian_agent: DeepEvalBaseLLM,
+    judge_agent: DeepEvalBaseLLM,
     logger: logging.Logger,
     threshold: float = 0.6,
 ) -> None:
@@ -93,14 +93,14 @@ async def evaluate_tool_correctness(
             expected_tools=test_case.expected_tools,
         )
 
-    metric = ToolCorrectnessMetric(threshold=threshold, model=guardian_agent)
+    metric = ToolCorrectnessMetric(threshold=threshold, model=judge_agent)
     await _evaluate_metric("Tool Correctness", metric, lambda: metric.a_measure(metric_test_case), logger)
 
 
 async def evaluate_compliance(
     test_case: LLMTestCase,
     criteria: str,
-    guardian_agent: DeepEvalBaseLLM,
+    judge_agent: DeepEvalBaseLLM,
     logger: logging.Logger,
 ) -> None:
     """Evaluate one response against custom per-turn compliance criteria."""
@@ -108,7 +108,7 @@ async def evaluate_compliance(
         name="Compliance Evaluation",
         criteria=criteria,
         evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.TOOLS_CALLED],
-        model=guardian_agent,
+        model=judge_agent,
     )
     await _evaluate_metric("Compliance Evaluation", metric, lambda: metric.a_measure(test_case), logger)
 
@@ -116,7 +116,7 @@ async def evaluate_compliance(
 async def evaluate_behavioral(
     test_case: ConversationalTestCase,
     criteria: str,
-    guardian_agent: DeepEvalBaseLLM,
+    judge_agent: DeepEvalBaseLLM,
     logger: logging.Logger,
 ) -> None:
     """Evaluate agent behavioral expectations across the complete conversation."""
@@ -124,6 +124,6 @@ async def evaluate_behavioral(
         name="Behavioral Evaluation",
         criteria=criteria,
         evaluation_params=[MultiTurnParams.CONTENT, MultiTurnParams.ROLE, MultiTurnParams.TOOLS_CALLED],
-        model=guardian_agent,
+        model=judge_agent,
     )
     await _evaluate_metric("Behavioral Evaluation", metric, lambda: metric.a_measure(test_case), logger)

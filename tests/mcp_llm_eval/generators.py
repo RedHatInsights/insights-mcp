@@ -37,7 +37,7 @@ class _LlmEvalFixtures:
     """Pytest-injected objects for one generated LLM prompt test."""
 
     test_agent: MCPAgentWrapper
-    guardian_agent: OpenAIModel
+    judge_agent: OpenAIModel
     llm_api_context: dict[str, str]
     llm_config: dict[str, str]
     verbose_logger: logging.Logger
@@ -50,8 +50,8 @@ async def _evaluate_scenario_turns(
     tools_per_turn: list[list[Any]],
     fixtures: _LlmEvalFixtures,
 ) -> None:
-    """Assert tools and guardian metrics for each turn."""
-    guardian = fixtures.guardian_agent
+    """Assert tools and judge metrics for each turn."""
+    judge = fixtures.judge_agent
     logger = fixtures.verbose_logger
     llm_name = fixtures.llm_config["name"]
     for turn_idx, (request, executed_tools, turn, response) in enumerate(
@@ -76,13 +76,13 @@ async def _evaluate_scenario_turns(
             tuple(turn.required_tools) + tuple(turn.expected_tools),
         )
         if scenario.threshold > 0:
-            await evaluate_tool_correctness(turn_test_case, guardian, logger, scenario.threshold)
+            await evaluate_tool_correctness(turn_test_case, judge, logger, scenario.threshold)
         if turn.turn_criteria:
-            await evaluate_compliance(turn_test_case, turn.turn_criteria, guardian, logger)
+            await evaluate_compliance(turn_test_case, turn.turn_criteria, judge, logger)
 
 
 async def _run_llm_eval(scenario: PromptTestScenario, fixtures: _LlmEvalFixtures) -> None:
-    """Execute one prompt scenario against the live MCP agent and guardian model."""
+    """Execute one prompt scenario against the live MCP agent and judge model."""
     agent = fixtures.test_agent
     logger = fixtures.verbose_logger
     llm_config = fixtures.llm_config
@@ -92,7 +92,7 @@ async def _run_llm_eval(scenario: PromptTestScenario, fixtures: _LlmEvalFixtures
 
     if scenario.conversation_criteria:
         conv_test_case = build_conversational_test_case(prompts, responses, tools_per_turn)
-        await evaluate_behavioral(conv_test_case, scenario.conversation_criteria, fixtures.guardian_agent, logger)
+        await evaluate_behavioral(conv_test_case, scenario.conversation_criteria, fixtures.judge_agent, logger)
 
     if any(turn.expected_args for turn in scenario.turns):
         pretty_print_chat_history(chat_history, llm_config["name"], logger)
@@ -107,7 +107,7 @@ async def _run_llm_eval(scenario: PromptTestScenario, fixtures: _LlmEvalFixtures
         )
 
     logger.info(
-        "✓ Guardian evaluation passed for %s/%s with prompt: %s",
+        "✓ Judge evaluation passed for %s/%s with prompt: %s",
         llm_config["name"],
         scenario.prompt_id,
         scenario.prompt,
@@ -129,7 +129,7 @@ def create_test_suite(prompts: TestScenarioRegistry, class_name: str) -> type:
         async def test_llm_eval(
             self,
             test_agent: MCPAgentWrapper,
-            guardian_agent: OpenAIModel,
+            judge_agent: OpenAIModel,
             scenario: PromptTestScenario,
             llm_api_context: dict[str, str],
             llm_config: dict[str, str],
@@ -140,7 +140,7 @@ def create_test_suite(prompts: TestScenarioRegistry, class_name: str) -> type:
                 scenario,
                 _LlmEvalFixtures(
                     test_agent=test_agent,
-                    guardian_agent=guardian_agent,
+                    judge_agent=judge_agent,
                     llm_api_context=llm_api_context,
                     llm_config=llm_config,
                     verbose_logger=verbose_logger,

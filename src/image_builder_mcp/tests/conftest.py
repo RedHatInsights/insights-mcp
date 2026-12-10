@@ -27,7 +27,7 @@ from tests.conftest import (
     toolset_llm_mcp_server_url,
     toolset_mcp_server_url,
 )
-from tests.mcp_llm_eval.fixtures import guardian_agent, test_agent, verbose_logger
+from tests.mcp_llm_eval.fixtures import judge_agent, test_agent, verbose_logger
 
 mcp_server_url = toolset_mcp_server_url("image-builder")
 llm_mcp_server_url = toolset_llm_mcp_server_url("image-builder")
@@ -72,7 +72,7 @@ __all__ = [
     "create_mcp_server",
     "create_mock_client",
     "default_response_size",
-    "guardian_agent",
+    "judge_agent",
     "llm_api_context",
     "imagebuilder_mcp_server",
     "imagebuilder_mock_client",
