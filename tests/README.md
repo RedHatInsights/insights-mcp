@@ -13,7 +13,7 @@ LLM tests use OpenAI-compatible model endpoints, including vLLM and gateway-host
   - `deepeval_support/` - DeepEval adapters and tool-call tracing; see `UPSTREAM.md`
   - `generators.py` - `create_test_suite()` for generated per-toolset tests
   - `llm_prompt_support.py` - Scenario resolution, execution, and assertions
-  - `fixtures.py` - Shared agent, guardian, and logging fixtures
+  - `fixtures.py` - Shared agent, judge, and logging fixtures
 - `mock_insights_api/` - Catalog-backed Insights API used by LLM tests by default;
   see [`mock_insights_api/README.md`](mock_insights_api/README.md)
 - `conftest.py` - Project-specific fixtures, collection-time credential skips, and the Python/DeepEval compatibility patch
@@ -44,7 +44,7 @@ The LLM integration tests support matrix testing across multiple LLM configurati
          "USER_KEY": "your-api-key"
        }
      ],
-     "guardian_llm": {
+     "judge_llm": {
        "name": "Optional model for Test evaluation",
        "MODEL_ID": "granite-3.2",
        "MODEL_API": "https://your-vLLM-server2",
@@ -84,7 +84,7 @@ uv run pytest src/vulnerability_mcp/tests/test_vulnerability_llm_prompts.py -m l
 ```
 
 Each prompt registry in `src/<toolset>_mcp/test_prompts.py` declares `TestScenario` entries with
-per-turn `expected_tools`, optional forbidden tools, argument expectations, and guardian criteria.
+per-turn `expected_tools`, optional forbidden tools, argument expectations, and judge criteria.
 The generated suite fails if a turn calls none of its expected tools. Placeholders (`{cve_id}`, …)
 are resolved from live APIs; scenarios skip when data is missing (`-rs`). `{workspace}` comes from
 `INSIGHTS_TEST_WORKSPACE` when set, otherwise the first user-created Inventory group (Ungrouped
@@ -117,7 +117,7 @@ If `test_config.json` is missing, tests fall back to environment variables: `MOD
 ## Tool input token tests
 
 `test_tokens.py` checks that the full `--all-tools` catalog fits within an input token budget for each
-entry in `llm_configurations` (not `guardian_llm`). Counts use the same OpenAI-style tool JSON as
+entry in `llm_configurations` (not `judge_llm`). Counts use the same OpenAI-style tool JSON as
 `FunctionAgent` / `achat_with_tools`, tokenized with tiktoken.
 
 Optional per-model override in `test_config.json`:

@@ -19,7 +19,7 @@
       "USER_KEY": "…"
     }
   ],
-  "guardian_llm" : {
+  "judge_llm" : {
     "name": "Optional model for Test metrics",
     "MODEL_ID": "…",
     "MODEL_API": "…",

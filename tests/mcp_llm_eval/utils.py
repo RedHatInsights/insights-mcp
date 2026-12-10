@@ -7,7 +7,7 @@ import os
 from deepeval.models import OpenAIModel
 from llama_index.core.llms import ChatMessage
 
-from tests.mcp_llm_eval.llm_transient_errors import guardian_llm_http_timeout_seconds
+from tests.mcp_llm_eval.llm_transient_errors import judge_llm_http_timeout_seconds
 
 ABBREVIATED_LOG_MARKER = "\n<…abbreviated_log…>\n"
 
@@ -76,8 +76,8 @@ def load_llm_configurations() -> tuple[list[dict[str, str | None]], dict[str, st
             # Only add configuration if all required variables are present
             if all(key in resolved_config and resolved_config[key] for key in ["MODEL_API", "MODEL_ID", "USER_KEY"]):
                 configurations.append(resolved_config)
-        guardian_llm: dict[str, str] | None = config.get("guardian_llm")
-        return configurations, guardian_llm
+        judge_llm: dict[str, str] | None = config.get("judge_llm")
+        return configurations, judge_llm
 
     except (json.JSONDecodeError, FileNotFoundError, KeyError) as e:
         logging.warning("Error loading test_config.json: %s. Falling back to environment variables.", e)
@@ -94,7 +94,7 @@ def gpt_model_from_config(config: dict[str, str]) -> OpenAIModel:
         base_url=config["MODEL_API"],
         api_key=config["USER_KEY"],
         temperature=0,
-        timeout=guardian_llm_http_timeout_seconds(),
+        timeout=judge_llm_http_timeout_seconds(),
     )
 
 

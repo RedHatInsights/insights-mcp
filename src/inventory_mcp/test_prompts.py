@@ -113,7 +113,7 @@ PROMPTS = TestScenarioRegistry(
                 ),
             ),
         ),
-        # Guardian scores partial tool paths; list_workspaces alone can be enough.
+        # Judge scores partial tool paths; list_workspaces alone can be enough.
         threshold=0.25,
     ),
     open_inventory_dashboard=TestScenario(
