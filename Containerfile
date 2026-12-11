@@ -1,5 +1,5 @@
 # Build stage
-FROM registry.access.redhat.com/ubi9/ubi-minimal AS builder
+FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3@sha256:d878ee3be25356c51a51cbd88de279a541de4ca75e4549d1e8cb22a63f7db23c AS builder
 
 # Allow version to be set at build time
 ARG INSIGHTS_MCP_VERSION
@@ -38,7 +38,7 @@ RUN pip3.12 install -U --no-cache-dir pip uv && \
     pip3.12 uninstall -y pip-licenses uv pip
 
 # Runtime stage
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3@sha256:d878ee3be25356c51a51cbd88de279a541de4ca75e4549d1e8cb22a63f7db23c
 
 # Inherit version from build stage
 ARG INSIGHTS_MCP_VERSION
