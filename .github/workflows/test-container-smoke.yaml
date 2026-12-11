@@ -1,0 +1,35 @@
+name: Test container smoke
+
+on:  # yamllint disable-line rule:truthy
+  pull_request:
+    branches:
+      - "*"
+  push:
+    branches:
+      - main
+  merge_group:
+
+jobs:
+  ubuntu-runner:
+    uses: ./.github/workflows/ubuntu-runner.yaml
+
+  container-smoke:
+    needs: ubuntu-runner
+    runs-on: ${{ needs.ubuntu-runner.outputs.label }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: make install-test-deps
+
+      - name: Build local images and run container MCP smoke tests
+        env:
+          VERSION: ${{ github.sha }}
+        run: make test-local-containers
