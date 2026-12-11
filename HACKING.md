@@ -199,6 +199,38 @@ Here is the rendered version: [Deployment Flow](docs/architecture-deployment.svg
 
 **Note**: To regenerate the `SVG` diagram images, run `make generate-docs`. The diagrams are also rendered directly by GitHub when viewing this file.
 
+### Lightrail Deployment (MPP / Stage)
+
+On a container platform such as Lightrail (MPP / Stage), applications are started with
+`bash -c "$APP_ENTRYPOINT"` (the default entrypoint is `./main.sh`) and the public route
+is injected as an environment variable. The deployment configuration itself lives with
+the platform setup; this section documents the repository-side contract only.
+
+**Platform requirements met by this repository:**
+
+- `main.sh` — runs `insights-mcp http` with `INSIGHTS_MCP_HOST=0.0.0.0` and
+  `INSIGHTS_MCP_HTTP_PORT=8081` (both overridable), so the platform default entrypoint
+  works without changes.
+- Listening port — the app must listen on **8081**: the platform reverse proxy and the
+  health probes target that port.
+- Health probes — `/health/live` and `/health/ready` are registered as FastMCP custom
+  routes and answer unauthenticated `{"status": "ok"}` responses (see
+  `tests/test_health_endpoints.py`). FastMCP enforces authentication on the MCP
+  endpoints only, so the probes keep working when `AUTH_SERVER` is configured.
+
+**Environment variables read by this server for platform deployments:**
+
+| Variable | Purpose |
+| -------- | ------- |
+| `AUTH_SERVER` | Enables the OAuth provider when set; must be paired with `AUTH_ISSUER` (startup fails otherwise) |
+| `AUTH_ISSUER` | JWT issuer claim used for token validation |
+| `MCP_BASE_URL` | Public route of the deployment; falls back to the platform-injected `LIGHTRAIL_ROUTE` when unset |
+| `INSIGHTS_MCP_DISABLE_VERSION_CHECK` | Set to `true` on the platform; the version tool would otherwise call the GitHub API from the pod |
+
+Do **not** set `INSIGHTS_CLIENT_ID`/`INSIGHTS_CLIENT_SECRET` on the platform: HTTP
+deployments authenticate per user with OAuth tokens, and shared environment credentials
+trigger a production warning.
+
 ### Session Cache and Token Management
 
 For multiuser scenarios (SSE/HTTP transports with header-based authentication), the `SessionCache` component provides per-connection OAuth token caching to improve performance and reduce authentication overhead.

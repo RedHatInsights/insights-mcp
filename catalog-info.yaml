@@ -43,6 +43,8 @@ spec:
   lifecycle: beta
   owner: group:redhat/rh-lightspeed-mcp
   system: system:uxe/hybrid-cloud-console
+  dependsOn:
+    - component:uxe/lightrail
   auth:
     type: bearer
 
