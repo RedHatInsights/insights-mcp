@@ -89,8 +89,6 @@ OCI
 ocp
 OCP
 OIDC
-Onboarding
-onboarding
 openapi
 overridable
 parametrized

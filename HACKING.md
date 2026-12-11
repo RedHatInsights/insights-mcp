@@ -201,26 +201,22 @@ Here is the rendered version: [Deployment Flow](docs/architecture-deployment.svg
 
 ### Lightrail Deployment (MPP / Stage)
 
-The server is deployed to the IT-managed MPP cluster (Stage) through
-[Lightrail 2](https://platform-reliability-engineering.pages.redhat.com/lightrail/lightrail-2/intro/),
-using the Python framework (FastMCP). Onboarding and deployment tracking live in
-[HMS-11687](https://redhat.atlassian.net/browse/HMS-11687). This section documents the
-repository-side contract only; the deployment configuration itself (GitLab CI, runtime
-values, onboarding steps) lives in the GitLab mirror repository — see its README.
+On a container platform such as Lightrail (MPP / Stage), applications are started with
+`bash -c "$APP_ENTRYPOINT"` (the default entrypoint is `./main.sh`) and the public route
+is injected as an environment variable. The deployment configuration itself lives with
+the platform setup; this section documents the repository-side contract only.
 
 **Platform requirements met by this repository:**
 
-- `main.sh` — the platform starts applications with `bash -c "$APP_ENTRYPOINT"` and the
-  default entrypoint is `./main.sh`. It runs `insights-mcp http` with
-  `INSIGHTS_MCP_HOST=0.0.0.0` and `INSIGHTS_MCP_HTTP_PORT=8081` (both overridable).
-- Listening port — the app must listen on **8081**: Apache (`APACHE_BACKEND_PORT`) and the
-  health probes target that port. Lightrail builds its own image from `uv.lock`
-  (`uv sync --no-dev --frozen`), so the `Containerfile` is not used for this deployment.
+- `main.sh` — runs `insights-mcp http` with `INSIGHTS_MCP_HOST=0.0.0.0` and
+  `INSIGHTS_MCP_HTTP_PORT=8081` (both overridable), so the platform default entrypoint
+  works without changes.
+- Listening port — the app must listen on **8081**: the platform reverse proxy and the
+  health probes target that port.
 - Health probes — `/health/live` and `/health/ready` are registered as FastMCP custom
   routes and answer unauthenticated `{"status": "ok"}` responses (see
   `tests/test_health_endpoints.py`). FastMCP enforces authentication on the MCP
   endpoints only, so the probes keep working when `AUTH_SERVER` is configured.
-- `uv.lock` — committed at the repository root, as required by the platform build.
 
 **Environment variables read by this server for platform deployments:**
 
