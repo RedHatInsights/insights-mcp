@@ -145,6 +145,28 @@ test-upstream-containers: ## Pull the upstream container images and check if the
 	$(call check_container,ghcr.io/redhatinsights/insights-mcp:latest,insights)
 	$(call check_container,quay.io/redhat-services-prod/insights-management-tenant/insights-mcp/insights-mcp:latest,insights)
 
+# Local image smoke tests (Tier 1/2): host pytest talking to podman run of `make build` output.
+# Override LOCAL_CONTAINER_IMAGE if your tag differs from $(IMAGE_NAME).
+LOCAL_CONTAINER_IMAGE ?= $(IMAGE_NAME)
+
+.PHONY: test-local-container-smoke
+test-local-container-smoke: install-test-deps ## Run MCP smoke tests against LOCAL_CONTAINER_IMAGE (no build)
+	@echo "Running container smoke tests against $(LOCAL_CONTAINER_IMAGE) (brand=$(CONTAINER_BRAND), version=$(VERSION))..."
+	env DEEPEVAL_TELEMETRY_OPT_OUT=YES \
+	  RUN_LOCAL_CONTAINER_SMOKE=1 \
+	  LOCAL_CONTAINER_IMAGE=$(LOCAL_CONTAINER_IMAGE) \
+	  EXPECTED_MCP_VERSION=$(VERSION) \
+	  CONTAINER_BRAND=$(CONTAINER_BRAND) \
+	  uv run pytest -v instrumentation_tests/test_container_mcp_smoke.py
+
+.PHONY: test-local-container
+test-local-container: build test-local-container-smoke ## Build the local image and run MCP container smoke tests
+
+.PHONY: test-local-containers
+test-local-containers: ## Build and smoke-test both brand images (insights + red-hat-lightspeed)
+	$(MAKE) test-local-container CONTAINER_BRAND=insights
+	$(MAKE) test-local-container CONTAINER_BRAND=red-hat-lightspeed
+
 .PHONY: install-test-deps
 install-test-deps: pyproject.toml uv.lock ## Install test dependencies (dev optional extras)
 	uv sync --locked --all-extras --dev $(if $(PHOENIX_COLLECTOR_ENDPOINT),--group phoenix)
