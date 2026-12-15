@@ -23,7 +23,7 @@ from tests.conftest import (
     toolset_llm_mcp_server_url,
     toolset_mcp_server_url,
 )
-from tests.mcp_llm_eval.fixtures import guardian_agent, test_agent, verbose_logger
+from tests.mcp_llm_eval.fixtures import judge_agent, test_agent, verbose_logger
 
 mcp_server_url = toolset_mcp_server_url("advisor")
 llm_mcp_server_url = toolset_llm_mcp_server_url("advisor")
@@ -101,7 +101,7 @@ __all__ = [
     "default_response_size",
     "get_default_active_rules_params",
     "get_default_hosts_details_params",
-    "guardian_agent",
+    "judge_agent",
     "llm_api_context",
     "mcp_server_url",
     "mcp_tools",

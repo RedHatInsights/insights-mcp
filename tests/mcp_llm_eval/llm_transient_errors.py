@@ -13,7 +13,7 @@ _TRANSIENT_HTTP_STATUS_CODES: Final = frozenset({502, 503, 504})
 _DEFAULT_MATRIX_LLM_MAX_RETRIES = 6
 _DEFAULT_TRANSIENT_RETRY_COUNT = 2
 _DEFAULT_TRANSIENT_RETRY_BASE_SECONDS = 45.0
-_DEFAULT_GUARDIAN_LLM_HTTP_TIMEOUT_SECONDS = 1800.0
+_DEFAULT_JUDGE_LLM_HTTP_TIMEOUT_SECONDS = 1800.0
 
 
 def _non_negative_int_env(name: str, default: int) -> int:
@@ -64,9 +64,9 @@ def transient_llm_retry_base_seconds() -> float:
     return _positive_float_env("MCP_LLM_TRANSIENT_RETRY_BASE_SECONDS", _DEFAULT_TRANSIENT_RETRY_BASE_SECONDS)
 
 
-def guardian_llm_http_timeout_seconds() -> float:
-    """HTTP timeout for DeepEval guardian ``OpenAIModel`` requests."""
-    return _positive_float_env("GUARDIAN_LLM_HTTP_TIMEOUT_SECONDS", _DEFAULT_GUARDIAN_LLM_HTTP_TIMEOUT_SECONDS)
+def judge_llm_http_timeout_seconds() -> float:
+    """HTTP timeout for DeepEval judge ``OpenAIModel`` requests."""
+    return _positive_float_env("JUDGE_LLM_HTTP_TIMEOUT_SECONDS", _DEFAULT_JUDGE_LLM_HTTP_TIMEOUT_SECONDS)
 
 
 def transient_llm_retry_delay_seconds(attempt_index: int) -> float:
@@ -95,7 +95,7 @@ def is_transient_llm_http_error(exc: BaseException) -> bool:
 
 
 __all__ = [
-    "guardian_llm_http_timeout_seconds",
+    "judge_llm_http_timeout_seconds",
     "is_transient_llm_http_error",
     "matrix_llm_http_max_retries",
     "transient_llm_retry_base_seconds",

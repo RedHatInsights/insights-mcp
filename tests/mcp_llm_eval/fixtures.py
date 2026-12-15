@@ -30,7 +30,7 @@ from .llama_index_support.agent_mcp import MCPAgentWrapper
 from .llm_tracing import enable_llm_test_tracing
 from .utils import abbreviate_middle, gpt_model_from_config, load_llm_configurations
 
-_, guardian_llm_config = load_llm_configurations()
+_, judge_llm_config = load_llm_configurations()
 
 _ATIF_RUN_ID = pytest.StashKey[str]()
 _ATIF_RUN_DIR = pytest.StashKey[Path]()
@@ -358,12 +358,12 @@ def llm_test_tracing(request: pytest.FixtureRequest):
 
 
 @pytest.fixture
-def guardian_agent(verbose_logger: logging.Logger, request: pytest.FixtureRequest):  # pylint: disable=redefined-outer-name
-    """Create and configure a guardian agent for evaluation."""
+def judge_agent(verbose_logger: logging.Logger, request: pytest.FixtureRequest):  # pylint: disable=redefined-outer-name
+    """Create and configure a judge agent for evaluation."""
     llm_config = request.node.callspec.params["llm_config"]
 
-    if guardian_llm_config:
-        config = guardian_llm_config
+    if judge_llm_config:
+        config = judge_llm_config
     else:
         config = llm_config
 
