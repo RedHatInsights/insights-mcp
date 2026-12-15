@@ -28,6 +28,7 @@ dependencies = [
     "httpx",
     "certifi",
     "rh-fastmcp-server-commons>=0.3.1",
+    "starlette",
 ]
 
 [project.optional-dependencies]
@@ -133,6 +134,10 @@ dev = [
 # PHOENIX_COLLECTOR_ENDPOINT is set; otherwise use `uv sync --group phoenix`.
 phoenix = [
     "arize-phoenix-client",
+]
+# Build-time only (Containerfile). Block 6.0.2: https://github.com/raimon49/pip-licenses/issues/485
+container-build = [
+    "pip-licenses>=6.0.1,<6.0.2",
 ]
 
 # redesign of fastmcp makes this necessary

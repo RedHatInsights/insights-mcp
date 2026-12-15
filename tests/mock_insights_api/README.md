@@ -27,7 +27,7 @@ INSIGHTS_TEST_LLM_API_MODE=mock make test-llm
 INSIGHTS_TEST_LLM_API_MODE=live make test-llm
 ```
 
-Both modes still require the configured model and guardian model endpoints.
+Both modes still require the configured model and judge model endpoints.
 Mock mode removes the Insights API dependency only. Live mode also requires
 the Insights credentials and network access used by the live discovery
 fixture. The mode accepts only `mock` and `live`.
