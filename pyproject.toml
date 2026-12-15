@@ -135,6 +135,10 @@ dev = [
 phoenix = [
     "arize-phoenix-client",
 ]
+# Build-time only (Containerfile). Block 6.0.2: https://github.com/raimon49/pip-licenses/issues/485
+container-build = [
+    "pip-licenses>=6.0.1,<6.0.2",
+]
 
 # redesign of fastmcp makes this necessary
 # as we want to keep our inheritance
