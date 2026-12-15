@@ -38,7 +38,7 @@ that turn.
 | --- | --- | --- |
 | `prompt` | `str` | Prompt template sent to the model. It may contain placeholders such as `{host_id}`; those are resolved from the consumer's `llm_api_context` fixture before execution. |
 | `required_tools` | `tuple[str, ...]` | Tool names that must all be called during this turn. |
-| `expected_tools` | `tuple[str, ...]` | Tool names checked for this turn. The direct assertion requires at least one call to one of these tools when the tuple is non-empty. All listed names are also passed to the guardian `ToolCorrectnessMetric`, together with `required_tools`. |
+| `expected_tools` | `tuple[str, ...]` | Tool names checked for this turn. The direct assertion requires at least one call to one of these tools when the tuple is non-empty. All listed names are also passed to the judge `ToolCorrectnessMetric`, together with `required_tools`. |
 | `forbidden_tools` | `tuple[str, ...]` | Tool names that must not be called during this turn. |
 | `expected_args` | `dict[str, list[dict[str, Any]]] \| None` | Expected calls grouped by tool name. For each tool, the number and order of calls are checked. Each expected dictionary specifies a subset of the arguments, so additional model-generated arguments are allowed. Values are compared literally; placeholders are not substituted. Every key must also appear in `required_tools` or `expected_tools`. |
 | `turn_criteria` | `str \| None` | Optional single-turn natural-language criterion evaluated against that turn with DeepEval `GEval`. |
@@ -46,13 +46,13 @@ that turn.
 The expected tool names are the MCP names exposed to the agent, including any
 toolset prefix used by the server. An individual turn may use an empty
 `expected_tools` tuple, but this skips only the direct expected-tool assertion;
-it does not assert that no tool is called. The guardian tool metric still runs
+it does not assert that no tool is called. The judge tool metric still runs
 for that turn when `threshold > 0`, and the agent may still request a tool.
 The scenario as a whole must declare at least one expected tool.
 
 When multiple tools are listed in `expected_tools`, the direct assertion accepts
-any one of them, but the guardian metric evaluates the complete list. Therefore,
-do not use multiple names as guardian-metric alternatives unless that difference
+any one of them, but the judge metric evaluates the complete list. Therefore,
+do not use multiple names as judge-metric alternatives unless that difference
 is intentional. Set `threshold=0` when a turn's tools are alternatives and only
 the direct assertion should apply.
 
@@ -64,7 +64,7 @@ requires the KB lookup tool and either way of checking affected systems.
 
 When essentials are listed in `required_tools`, the direct `expected_tools`
 assertion can be redundant with that hard gate. A future harness change may
-drop the direct assert for such turns and rely on non-zero `threshold` guardian
+drop the direct assert for such turns and rely on non-zero `threshold` judge
 scoring when multiple acceptable follow-up tools should be treated as soft
 alternatives.
 
@@ -107,14 +107,14 @@ It does not require unspecified arguments to be absent.
 | Parameter | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `turns` | `tuple[PromptWithTools, ...]` | required | Ordered user turns. The turns are executed with one agent and shared conversation memory. At least one turn is required. |
-| `threshold` | `float` | `0.6` | Threshold passed to the guardian `ToolCorrectnessMetric`. It must be between `0` and `1`, inclusive. `0` disables this guardian metric only; direct tool and argument assertions still run. |
+| `threshold` | `float` | `0.6` | Threshold passed to the judge `ToolCorrectnessMetric`. It must be between `0` and `1`, inclusive. `0` disables this judge metric only; direct tool and argument assertions still run. |
 | `conversation_criteria` | `str \| None` | `None` | Optional criterion for the complete conversation. It is evaluated after all turns with a DeepEval `ConversationalTestCase` and `ConversationalGEval`. |
 | `assert_no_memory_overflow` | `bool` | `False` | When true, checks after the scenario that the agent's active memory stays within its configured token limit. |
 
 Construction validates that `turns` is not empty, that at least one turn has
 `expected_tools`, and that `threshold` is in `[0, 1]`. An empty
 `expected_tools` tuple on an individual turn is allowed, but it is not a
-no-tool assertion. To avoid guardian tool scoring for such a scenario, set
+no-tool assertion. To avoid judge tool scoring for such a scenario, set
 `threshold=0`; direct expected-tool, forbidden-tool, and argument assertions
 still run.
 
@@ -180,7 +180,7 @@ The generator creates one parametrized test for every pair of:
 1. a scenario in the registry; and
 2. an entry in `llm_configurations`.
 
-Therefore every test scenario runs for every configured model. A guardian
+Therefore every test scenario runs for every configured model. A judge
 model may be configured separately for evaluation, but it does not replace or
 reduce the model matrix.
 
@@ -195,7 +195,7 @@ For each scenario, the generated test performs these operations in order:
 4. For each turn, directly assert expected tools when `expected_tools` is
    non-empty, forbidden tools, and expected arguments.
 5. For each turn, evaluate `turn_criteria`, if present, as a
-   single-turn criterion, and evaluate guardian tool correctness when
+   single-turn criterion, and evaluate judge tool correctness when
    `threshold > 0`.
 6. Evaluate `conversation_criteria`, if present, against the full alternating
    user/assistant conversation after all turns.
@@ -203,11 +203,11 @@ For each scenario, the generated test performs these operations in order:
 
 Direct assertions retain the complete tool-call sequence. The direct
 `expected_tools` assertion treats its names as alternatives, requiring one of
-them to be called. The guardian `ToolCorrectnessMetric` receives every listed
+them to be called. The judge `ToolCorrectnessMetric` receives every listed
 name as an expected tool, so a tuple containing multiple alternatives can
 score differently from the direct assertion. Set `threshold=0` to disable
-guardian tool scoring when that distinction matters. This distinction is
-intentional: `expected_tools` is not an alternatives list for guardian
+judge tool scoring when that distinction matters. This distinction is
+intentional: `expected_tools` is not an alternatives list for judge
 scoring. The
 `ToolCorrectnessMetric` adapter has a narrower compatibility rule: it passes at
 most one call per tool name, keeping the first call in deterministic
@@ -275,15 +275,15 @@ The harness supplies defaults, but the consumer may override them:
 - Matrix model HTTP timeout — `MCPAgentWrapper` uses `MATRIX_LLM_HTTP_TIMEOUT_SECONDS` (1800s) for `MODEL_API` chat requests. This is the **client** read timeout; a **504 Gateway Time-out** HTML response from a corporate model proxy means the **gateway** gave up first—raising this value does not fix that.
 - Matrix model SDK retries — `OpenAILike` uses `MCP_LLM_MATRIX_MAX_RETRIES` (default `6`; `0` disables SDK retries) for OpenAI SDK retries on HTTP ≥500, timeouts, and rate limits.
 - Workflow retries after SDK exhaustion — on transient gateway errors, `_run_workflow_attempt` retries up to `MCP_LLM_TRANSIENT_RETRIES` times (default `2`, plus the initial attempt → 3 runs; `0` disables workflow retries) with exponential backoff from `MCP_LLM_TRANSIENT_RETRY_BASE_SECONDS` (default `45`). Each retry restores memory, context, tool events, and the ATIF turn to the state from before that attempt.
-- Guardian HTTP timeout — `gpt_model_from_config` passes `GUARDIAN_LLM_HTTP_TIMEOUT_SECONDS` (default `1800`) to DeepEval's `OpenAIModel`. DeepEval otherwise defaults to 30s per judge call. For SDK-managed retries on the guardian, set `DEEPEVAL_SDK_RETRY_PROVIDERS=openai` (see DeepEval retry docs); otherwise DeepEval uses Tenacity with SDK retries disabled.
+- Judge HTTP timeout — `gpt_model_from_config` passes `JUDGE_LLM_HTTP_TIMEOUT_SECONDS` (default `1800`) to DeepEval's `OpenAIModel`. DeepEval otherwise defaults to 30s per judge call. For SDK-managed retries on the judge, set `DEEPEVAL_SDK_RETRY_PROVIDERS=openai` (see DeepEval retry docs); otherwise DeepEval uses Tenacity with SDK retries disabled.
 - `verbose_logger` — logging fixture if the consumer needs custom formatting
   or verbosity behavior.
 
 The consumer also owns project-specific credential skips and the server
 process lifecycle. The generic `test_agent` fixture reads the generated
 test's `llm_config`, initializes an `MCPAgentWrapper`, and closes it even when
-initialization fails part-way through. The generic `guardian_agent` uses the
-configured `guardian_llm`, or the selected matrix model when no guardian is
+initialization fails part-way through. The generic `judge_agent` uses the
+configured `judge_llm`, or the selected matrix model when no judge is
 configured.
 
 ## Model configuration and commands
@@ -301,11 +301,11 @@ root. Start from `test_config.json.example`:
       "USER_KEY": "your-api-key"
     }
   ],
-  "guardian_llm": {
+  "judge_llm": {
     "name": "Evaluation Model",
-    "MODEL_ID": "guardian-id",
-    "MODEL_API": "https://guardian.example/v1",
-    "USER_KEY": "guardian-api-key"
+    "MODEL_ID": "judge-id",
+    "MODEL_API": "https://judge.example/v1",
+    "USER_KEY": "judge-api-key"
   }
 }
 ```

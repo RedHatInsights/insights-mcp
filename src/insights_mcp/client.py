@@ -40,6 +40,12 @@ from insights_mcp.session_cache import SessionCache
 
 from . import __version__
 
+# Claim parsing only (verify_signature stays False). RS256 is the access-token
+# alg Red Hat SSO issues today. RS384, ES384, and PS384 are accepted so org-id
+# reads keep working if SSO moves off RS256. After SSO has switched, delete
+# every name it does not issue, including RS256 if that header is gone.
+JWT_CLAIM_ALGS = ["RS256", "RS384", "ES384", "PS384"]
+
 USER_AGENT = f"insights-mcp/{__version__}"
 INSIGHTS_HTTP_TIMEOUT = httpx.Timeout(INSIGHTS_HTTP_TIMEOUT_SECONDS)
 
@@ -395,7 +401,7 @@ class InsightsBearerTokenClient(InsightsClientBase):
             decoded = jwt.decode(
                 self._bearer_token,
                 options={"verify_signature": False},
-                algorithms=["RS256"],
+                algorithms=JWT_CLAIM_ALGS,
             )
             return decoded.get("rh-org-id")
         except jwt.DecodeError:
@@ -412,7 +418,7 @@ class InsightsBearerTokenClient(InsightsClientBase):
             decoded = jwt.decode(
                 self._bearer_token,
                 options={"verify_signature": False},
-                algorithms=["RS256"],
+                algorithms=JWT_CLAIM_ALGS,
             )
             return decoded.get("rh-user-id")
         except jwt.DecodeError:
@@ -543,7 +549,7 @@ class InsightsOAuth2Client(InsightsClientBase, AsyncOAuth2Client):
             decoded = jwt.decode(
                 self.token["access_token"],
                 options={"verify_signature": False},
-                algorithms=["RS256"],
+                algorithms=JWT_CLAIM_ALGS,
             )
             return decoded
         except jwt.DecodeError:

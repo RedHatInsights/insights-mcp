@@ -27,7 +27,8 @@ RUN pip3.12 install -U --no-cache-dir pip uv && \
     uv export --no-hashes > requirements.txt && \
     sed -i '/^-e ./d' requirements.txt && \
     pip3.12 install --no-cache-dir . -c requirements.txt && \
-    pip3.12 install --no-cache-dir pip-licenses && \
+    uv export --frozen --no-hashes --only-group container-build \
+      | pip3.12 install --no-cache-dir -r /dev/stdin && \
     mkdir -p /licenses && \
     cp LICENSE /licenses/LICENSE && \
     pip-licenses --from=mixed \

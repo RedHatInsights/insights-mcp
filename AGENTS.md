@@ -136,7 +136,7 @@ see also [usage.md](usage.md) for more details on the CLI.
        "MODEL_API": "https://your-vLLM-server",
        "USER_KEY": "your-api-key"
      }],
-     "guardian_llm": {
+     "judge_llm": {
        "name": "Evaluation Model",
        "MODEL_ID": "granite-3.2",
        "MODEL_API": "https://your-vLLM-server2",
