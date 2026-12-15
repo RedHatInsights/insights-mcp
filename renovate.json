@@ -46,6 +46,16 @@
     ],
     "packageRules": [
         {
+            "description": "UBI ubi-minimal (ubi10, ubi11, …): skip Red Hat patch/build tags (10.3-NNNNNN); allow digest, minor, and major",
+            "matchManagers": ["dockerfile"],
+            "matchDatasources": ["docker"],
+            "matchPackageNames": [
+                "registry.access.redhat.com/ubi**/ubi-minimal"
+            ],
+            "matchUpdateTypes": ["patch"],
+            "enabled": false
+        },
+        {
             "matchDatasources": ["docker"],
             "matchPackageNames": ["ghcr.io/mermaid-js/mermaid-cli/mermaid-cli"],
             "automerge": false,
