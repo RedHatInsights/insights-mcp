@@ -22,10 +22,14 @@ def classify_principal_from_token(access_token: str | None) -> dict[str, Any]:
         }
 
     try:
+        # HS256 stays for non-SSO tokens. RS256 is what Red Hat SSO issues today.
+        # RS384, ES384, and PS384 are accepted so caller classification keeps
+        # working if SSO moves off RS256. After SSO has switched, delete every
+        # SSO alg name it does not issue, including RS256 if that header is gone.
         payload = jwt.decode(
             access_token,
             options={"verify_signature": False, "verify_exp": False},
-            algorithms=["HS256", "RS256"],
+            algorithms=["HS256", "RS256", "RS384", "ES384", "PS384"],
         )
     except jwt.PyJWTError:
         return {
